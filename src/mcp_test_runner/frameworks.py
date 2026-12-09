@@ -360,7 +360,7 @@ def _rel(root: Path, path: str) -> str:
 
 def _last_location(text: str, prefer: str | None = None) -> tuple[str | None, int | None]:
     """The last ``file:line`` in a traceback, preferring a given file."""
-    hits = re.findall(r"([\w./\\-]+\.\w+):(\d+)", text)
+    hits = [(f.replace("\\", "/"), n) for f, n in re.findall(r"([\w./\\-]+\.\w+):(\d+)", text)]
     if prefer:
         own = [h for h in hits if h[0].endswith(prefer) or prefer.endswith(h[0])]
         hits = own or hits
@@ -381,6 +381,7 @@ def parse_pytest(root: Path, junit_xml: str) -> tuple[list[TestCase], list[TestC
         classname = case.get("classname", "")
         file = case.get("file")
         if file:
+            file = file.replace("\\", "/")  # Windows reports backslashes; node ids accept forward slashes
             module = file[:-3].replace("/", ".").replace("\\", ".") if file.endswith(".py") else ""
             rest = classname[len(module):].lstrip(".") if module and classname.startswith(module) else ""
             node_id = "::".join([file, *([p for p in rest.split(".") if p]), name])

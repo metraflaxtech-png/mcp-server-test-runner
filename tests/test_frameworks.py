@@ -74,13 +74,13 @@ def test_safe_targets_accepted(tmp_path):
 def test_build_run_commands(tmp_path):
     root, rep = tmp_path.resolve(), Path("/tmp/r")
     py = build_run(Detection("pytest", "", ["py", "-m", "pytest"]), root, ["tests"], "add and not slow", True, rep)
-    assert py[:3] == ["py", "-m", "pytest"] and "--junitxml=/tmp/r" in py and py[-3:] == ["-k", "add and not slow", "tests"] and "-x" in py
+    assert py[:3] == ["py", "-m", "pytest"] and f"--junitxml={rep}" in py and py[-3:] == ["-k", "add and not slow", "tests"] and "-x" in py
     go = build_run(Detection("go", "", ["go", "test"]), root, [], "TestAdd", False, rep)
     assert go == ["go", "test", "-json", "-run=TestAdd", "./..."]
     cargo = build_run(Detection("cargo", "", ["cargo", "test"]), root, [], "adds", False, rep)
     assert cargo == ["cargo", "test", "--no-fail-fast", "--", "adds"]
     jest = build_run(Detection("jest", "", ["node", "j"]), root, ["a.test.js"], None, True, rep)
-    assert jest[-2:] == ["--runTestsByPath", "a.test.js"] and "--bail" in jest and "--outputFile=/tmp/r" in jest
+    assert jest[-2:] == ["--runTestsByPath", "a.test.js"] and "--bail" in jest and f"--outputFile={rep}" in jest
     vit = build_run(Detection("vitest", "", ["node", "v", "run"]), root, [], "adds", False, rep)
     assert "--reporter=json" in vit and vit[-1] == "--testNamePattern=adds"
     with pytest.raises(ToolError):
@@ -101,7 +101,7 @@ def test_build_rerun_commands():
 
 
 def _fixture_json(name, root):
-    return (FIXTURES / name).read_text().replace("{root}", str(root))
+    return (FIXTURES / name).read_text(encoding="utf-8").replace("{root}", json.dumps(str(root))[1:-1])
 
 
 def test_parse_jest(tmp_path):
@@ -123,7 +123,7 @@ def test_parse_vitest(tmp_path):
 
 
 def test_parse_go():
-    tests, errors = parse_go((FIXTURES / "go.jsonl").read_text())
+    tests, errors = parse_go((FIXTURES / "go.jsonl").read_text(encoding="utf-8"))
     by = {t.id: t for t in tests}
     small = by["example.com/demo/mathx::TestMul/small"]
     assert small.status == "failed" and (small.file, small.line) == ("mathx_test.go", 14)
@@ -147,7 +147,7 @@ def test_parse_go_build_failure():
 
 
 def test_parse_cargo():
-    tests, errors = parse_cargo((FIXTURES / "cargo.txt").read_text())
+    tests, errors = parse_cargo((FIXTURES / "cargo.txt").read_text(encoding="utf-8"))
     by = {t.id: t for t in tests}
     assert by["tests::adds"].status == "passed"
     assert by["tests::slow"].status == "skipped" and by["tests::slow"].message == "slow"
