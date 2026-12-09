@@ -1,0 +1,26 @@
+{"Time":"2026-12-09T12:54:33.072886036+05:30","Action":"start","Package":"example.com/demo/mathx"}
+{"Time":"2026-12-09T12:54:33.074779628+05:30","Action":"run","Package":"example.com/demo/mathx","Test":"TestAdd"}
+{"Time":"2026-12-09T12:54:33.07483928+05:30","Action":"output","Package":"example.com/demo/mathx","Test":"TestAdd","Output":"=== RUN   TestAdd\n","OutputType":"frame"}
+{"Time":"2026-12-09T12:54:33.074869217+05:30","Action":"output","Package":"example.com/demo/mathx","Test":"TestAdd","Output":"--- PASS: TestAdd (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T12:54:33.07487434+05:30","Action":"pass","Package":"example.com/demo/mathx","Test":"TestAdd","Elapsed":0}
+{"Time":"2026-12-09T12:54:33.074884761+05:30","Action":"run","Package":"example.com/demo/mathx","Test":"TestMul"}
+{"Time":"2026-12-09T12:54:33.074887012+05:30","Action":"output","Package":"example.com/demo/mathx","Test":"TestMul","Output":"=== RUN   TestMul\n","OutputType":"frame"}
+{"Time":"2026-12-09T12:54:33.074889277+05:30","Action":"run","Package":"example.com/demo/mathx","Test":"TestMul/small"}
+{"Time":"2026-12-09T12:54:33.074891121+05:30","Action":"output","Package":"example.com/demo/mathx","Test":"TestMul/small","Output":"=== RUN   TestMul/small\n","OutputType":"frame"}
+{"Time":"2026-12-09T12:54:33.074895881+05:30","Action":"output","Package":"example.com/demo/mathx","Test":"TestMul/small","Output":"    mathx_test.go:14: Mul(2, 3) = 5, want 6\n","OutputType":"error"}
+{"Time":"2026-12-09T12:54:33.074899521+05:30","Action":"output","Package":"example.com/demo/mathx","Test":"TestMul/small","Output":"--- FAIL: TestMul/small (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T12:54:33.074901715+05:30","Action":"fail","Package":"example.com/demo/mathx","Test":"TestMul/small","Elapsed":0}
+{"Time":"2026-12-09T12:54:33.074905461+05:30","Action":"run","Package":"example.com/demo/mathx","Test":"TestMul/zero"}
+{"Time":"2026-12-09T12:54:33.074906967+05:30","Action":"output","Package":"example.com/demo/mathx","Test":"TestMul/zero","Output":"=== RUN   TestMul/zero\n","OutputType":"frame"}
+{"Time":"2026-12-09T12:54:33.074909613+05:30","Action":"output","Package":"example.com/demo/mathx","Test":"TestMul/zero","Output":"--- PASS: TestMul/zero (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T12:54:33.074911594+05:30","Action":"pass","Package":"example.com/demo/mathx","Test":"TestMul/zero","Elapsed":0}
+{"Time":"2026-12-09T12:54:33.074914374+05:30","Action":"output","Package":"example.com/demo/mathx","Test":"TestMul","Output":"--- FAIL: TestMul (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T12:54:33.074916211+05:30","Action":"fail","Package":"example.com/demo/mathx","Test":"TestMul","Elapsed":0}
+{"Time":"2026-12-09T12:54:33.074918166+05:30","Action":"run","Package":"example.com/demo/mathx","Test":"TestSkip"}
+{"Time":"2026-12-09T12:54:33.074919756+05:30","Action":"output","Package":"example.com/demo/mathx","Test":"TestSkip","Output":"=== RUN   TestSkip\n","OutputType":"frame"}
+{"Time":"2026-12-09T12:54:33.074921699+05:30","Action":"output","Package":"example.com/demo/mathx","Test":"TestSkip","Output":"    mathx_test.go:24: needs network\n"}
+{"Time":"2026-12-09T12:54:33.074925086+05:30","Action":"output","Package":"example.com/demo/mathx","Test":"TestSkip","Output":"--- SKIP: TestSkip (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T12:54:33.074926796+05:30","Action":"skip","Package":"example.com/demo/mathx","Test":"TestSkip","Elapsed":0}
+{"Time":"2026-12-09T12:54:33.074928649+05:30","Action":"output","Package":"example.com/demo/mathx","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-09T12:54:33.074970346+05:30","Action":"output","Package":"example.com/demo/mathx","Output":"FAIL\texample.com/demo/mathx\t0.002s\n","OutputType":"frame"}
+{"Time":"2026-12-09T12:54:33.074976448+05:30","Action":"fail","Package":"example.com/demo/mathx","Elapsed":0.002}

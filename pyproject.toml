@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-server-test-runner"
+version = "0.1.0"
+description = "MCP server that lets Claude Code, Cursor and AI coding agents discover and run tests (pytest, go test, cargo test, jest, vitest) and get structured pass/fail results with failure excerpts. Zero dependencies."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Sangram More" }]
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["mcp", "mcp-server", "model-context-protocol", "testing", "test-runner", "pytest", "jest", "vitest", "go-test", "cargo-test", "claude-code", "cursor", "ai-agents"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://github.com/metraflaxtech-png/mcp-server-test-runner"
+Repository = "https://github.com/metraflaxtech-png/mcp-server-test-runner"
+Issues = "https://github.com/metraflaxtech-png/mcp-server-test-runner/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+mcp-server-test-runner = "mcp_test_runner.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["tests"]

@@ -1,0 +1,80 @@
+import io
+import json
+import subprocess
+import sys
+
+from conftest import PYTHON
+
+from mcp_test_runner.cli import main
+from mcp_test_runner.runner import Project
+from mcp_test_runner.server import TOOLS, handle, serve
+
+
+def call(project, name, args):
+    return handle(project, {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}})["result"]
+
+
+def test_initialize_and_tools_list(pyproj):
+    p = Project(pyproj, python=PYTHON)
+    init = handle(p, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}})
+    assert init["result"]["protocolVersion"] == "2024-11-05"
+    assert init["result"]["serverInfo"]["name"] == "mcp-server-test-runner"
+    tools = handle(p, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]
+    assert [t["name"] for t in tools] == ["detect_tests", "list_tests", "run_tests", "rerun_failed", "get_test_output"]
+    for t in TOOLS:  # every parameter documented, so models fill them in correctly
+        assert t["description"]
+        for prop in t["inputSchema"]["properties"].values():
+            assert prop.get("description")
+
+
+def test_tools_end_to_end(pyproj):
+    p = Project(pyproj, python=PYTHON)
+    assert "pytest: pyproject.toml" in call(p, "detect_tests", {})["content"][0]["text"]
+    assert call(p, "list_tests", {})["content"][0]["text"].startswith("5 tests\n")
+    res = call(p, "run_tests", {})
+    text = res["content"][0]["text"]
+    assert not res["isError"]  # failing tests are a normal result, not a tool error
+    assert text.startswith("pytest: FAILED  3 passed, 1 failed, 1 skipped in ")
+    assert "FAILED tests/test_calc.py::test_div (tests/test_calc.py:10)" in text and "rerun_failed" in text
+    s = res["structuredContent"]
+    assert s["status"] == "failed" and s["counts"]["failed"] == 1 and s["failures"][0]["line"] == 10
+    assert "--junitxml=<tmp>" in s["command"]
+    assert call(p, "rerun_failed", {})["structuredContent"]["status"] == "failed"
+    assert "test_div" in call(p, "get_test_output", {"tail_lines": 40})["content"][0]["text"]
+
+
+def test_tool_errors(pyproj):
+    p = Project(pyproj, python=PYTHON)
+    assert call(p, "rerun_failed", {})["isError"]
+    assert call(p, "get_test_output", {})["isError"]
+    assert call(p, "run_tests", {"targets": ["../../etc"]})["isError"]
+    assert call(p, "run_tests", {"fail_fast": "yes"})["isError"]
+    assert call(p, "get_test_output", {"tail_lines": 0})["isError"]
+    bad = handle(p, {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "nope"}})
+    assert bad["error"]["code"] == -32602
+    assert handle(p, {"jsonrpc": "2.0", "id": 4, "method": "nope"})["error"]["code"] == -32601
+    assert handle(p, {"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
+
+
+def test_serve_stdio(pyproj):
+    lines = [json.dumps({"jsonrpc": "2.0", "id": 1, "method": "ping"}), "not json",
+             json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "run_tests", "arguments": {"pattern": "test_add"}}})]
+    out = io.StringIO()
+    serve(Project(pyproj, python=PYTHON), io.StringIO("\n".join(lines) + "\n"), out)
+    replies = [json.loads(l) for l in out.getvalue().splitlines()]
+    assert replies[0]["result"] == {} and replies[1]["error"]["code"] == -32700
+    assert replies[2]["result"]["structuredContent"]["status"] == "passed"
+
+
+def test_cli_call_exit_codes(pyproj, capsys):
+    root = ["--root", str(pyproj), "--python", PYTHON]
+    assert main(["call", "run_tests", '{"pattern": "test_add"}', *root]) == 0
+    assert main(["call", "run_tests", *root]) == 1
+    assert "FAILED tests/test_calc.py::test_div" in capsys.readouterr().out
+    assert main(["call", "run_tests", "[1]", *root]) == 2
+    assert main(["call", "detect_tests", "--root", str(pyproj / "missing")]) == 2
+
+
+def test_module_entrypoint_version():
+    out = subprocess.run([sys.executable, "-m", "mcp_test_runner", "--version"], capture_output=True, text=True)
+    assert out.returncode == 0 and "0.1.0" in out.stdout
