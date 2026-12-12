@@ -6,6 +6,7 @@ import sys
 from conftest import PYTHON
 
 from mcp_test_runner.cli import main
+from mcp_test_runner.frameworks import RunResult, TestCase
 from mcp_test_runner.runner import Project
 from mcp_test_runner.server import TOOLS, handle, serve
 
@@ -21,6 +22,8 @@ def test_initialize_and_tools_list(pyproj):
     assert init["result"]["serverInfo"]["name"] == "mcp-server-test-runner"
     tools = handle(p, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]
     assert [t["name"] for t in tools] == ["detect_tests", "list_tests", "run_tests", "rerun_failed", "get_test_output"]
+    prop = tools[2]["inputSchema"]["properties"]["slowest"]
+    assert prop["type"] == "integer" and prop["minimum"] == 1 and prop["maximum"] == 50
     for t in TOOLS:  # every parameter documented, so models fill them in correctly
         assert t["description"]
         for prop in t["inputSchema"]["properties"].values():
@@ -39,8 +42,49 @@ def test_tools_end_to_end(pyproj):
     s = res["structuredContent"]
     assert s["status"] == "failed" and s["counts"]["failed"] == 1 and s["failures"][0]["line"] == 10
     assert "--junitxml=<tmp>" in s["command"]
+    assert "slowest" not in s and "Slowest" not in text
     assert call(p, "rerun_failed", {})["structuredContent"]["status"] == "failed"
     assert "test_div" in call(p, "get_test_output", {"tail_lines": 40})["content"][0]["text"]
+
+
+def test_slowest_pytest(pyproj):
+    p = Project(pyproj, python=PYTHON)
+    res = call(p, "run_tests", {"slowest": 2})
+    assert not res["isError"]
+    rows = res["structuredContent"]["slowest"]
+    timed = [t for t in p.last.result.tests if t.duration is not None]
+    expected = sorted(timed, key=lambda t: t.duration, reverse=True)[:2]
+    assert len(rows) == 2
+    assert rows == [{"id": t.id, "duration": t.duration} for t in expected]
+    section = res["content"][0]["text"].split("Slowest 2 tests:\n")[1]
+    assert section.splitlines() == [f"    {t.id}  {t.duration:.3f}s" for t in expected]
+
+
+def test_slowest_ignores_missing_times_but_keeps_zero(pyproj, monkeypatch):
+    p = Project(pyproj, python=PYTHON)
+    run = RunResult("pytest", ["pytest"], 0, 2.0, tests=[
+        TestCase("unknown", "unknown", "passed"),
+        TestCase("fast", "fast", "passed", duration=0.0),
+        TestCase("slow", "slow", "passed", duration=1.5),
+    ])
+    monkeypatch.setattr(p, "run", lambda *args: run)
+    res = call(p, "run_tests", {"slowest": 50})
+    assert res["structuredContent"]["slowest"] == [
+        {"id": "slow", "duration": 1.5}, {"id": "fast", "duration": 0.0},
+    ]
+    assert res["content"][0]["text"].endswith("Slowest 2 tests:\n    slow  1.500s\n    fast  0.000s")
+    run.tests = run.tests[:1]
+    res = call(p, "run_tests", {"slowest": 1})
+    assert res["structuredContent"]["slowest"] == []
+    assert "No test durations reported" in res["content"][0]["text"]
+
+
+def test_invalid_slowest_does_not_run_tests(pyproj):
+    p = Project(pyproj, python=PYTHON)
+    for value in (0, 51, True, 1.5, "2", None):
+        res = call(p, "run_tests", {"slowest": value})
+        assert res["isError"] and "slowest" in res["content"][0]["text"]
+    assert p.last is None
 
 
 def test_tool_errors(pyproj):
