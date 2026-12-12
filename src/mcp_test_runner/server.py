@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import heapq
 import json
 import sys
 from typing import IO, Any
@@ -32,6 +33,8 @@ TOOLS: list[dict[str, Any]] = [
      "inputSchema": {"type": "object", "properties": {
          "framework": _FRAMEWORK, "targets": _TARGETS,
          "pattern": {"type": "string", "description": "Only run tests whose name matches: pytest -k expression, go -run regex, jest/vitest --testNamePattern regex, or a cargo name filter"},
+         "slowest": {"type": "integer", "minimum": 1, "maximum": 50,
+                     "description": "Include up to this many slowest tests with recorded durations in seconds"},
          "fail_fast": {"type": "boolean", "description": "Stop at the first failure (default false)"},
          "timeout_seconds": _TIMEOUT}}},
     {"name": "rerun_failed",
@@ -51,7 +54,7 @@ def _text(value: str, is_error: bool = False, structured: dict[str, Any] | None 
     return out
 
 
-def format_result(r: RunResult, max_failures: int = 20) -> str:
+def format_result(r: RunResult, max_failures: int = 20, *, slowest: list[dict[str, Any]] | None = None) -> str:
     c = r.counts()
     parts = [f"{c['passed']} passed", f"{c['failed']} failed"]
     if c["skipped"]:
@@ -73,6 +76,11 @@ def format_result(r: RunResult, max_failures: int = 20) -> str:
         lines += ["", "Tip: fix the code, then call rerun_failed to re-run only these tests."]
     if r.status == "no tests":
         lines += ["", "No tests were collected. Check targets/pattern, or call list_tests."]
+    if slowest:
+        lines += ["", f"Slowest {len(slowest)} tests:"]
+        lines.extend(f"    {t['id']}  {t['duration']:.3f}s" for t in slowest)
+    elif slowest is not None:
+        lines += ["", "No test durations reported by this runner."]
     return "\n".join(lines)
 
 
@@ -99,8 +107,17 @@ def call_tool(project: Project, name: str, a: dict[str, Any]) -> dict[str, Any]:
             fail_fast = a.get("fail_fast", False)
             if not isinstance(fail_fast, bool):
                 raise ToolError("fail_fast must be a boolean")
+            limit = a.get("slowest")
+            if "slowest" in a and (not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 50):
+                raise ToolError("slowest must be an integer from 1 to 50")
             r = project.run(a.get("framework"), a.get("targets"), a.get("pattern"), fail_fast, a.get("timeout_seconds"))
-            return _text(_bounded(project, format_result(r)), r.status in ("error", "timeout"), r.to_dict())
+            summary = r.to_dict()
+            if limit is not None:
+                timed = (t for t in r.tests if t.duration is not None)
+                ranked = heapq.nlargest(limit, timed, key=lambda t: t.duration)
+                summary["slowest"] = [{"id": t.id, "duration": t.duration} for t in ranked]
+            text = format_result(r, slowest=summary.get("slowest"))
+            return _text(_bounded(project, text), r.status in ("error", "timeout"), summary)
         if name == "rerun_failed":
             r = project.rerun_failed(a.get("timeout_seconds"))
             return _text(_bounded(project, format_result(r)), r.status in ("error", "timeout"), r.to_dict())

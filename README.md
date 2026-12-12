@@ -52,7 +52,7 @@ mcp-server-test-runner call run_tests '{"targets": ["tests/test_api.py"], "patte
 | --- | --- |
 | `detect_tests` | Which frameworks the project uses, why (which config file), and the exact command. Runs nothing. |
 | `list_tests` | Test ids the runner can see (`pytest --collect-only`, `go test -list`, `cargo test -- --list`, `jest --listTests`, `vitest list`) |
-| `run_tests` | Run everything, or narrow with `targets` (files, dirs, node ids, packages) and `pattern` (`-k` / `-run` / `--testNamePattern` / name filter). Options: `fail_fast`, `timeout_seconds`. |
+| `run_tests` | Run everything, or narrow with `targets` (files, dirs, node ids, packages) and `pattern` (`-k` / `-run` / `--testNamePattern` / name filter). Options: `fail_fast`, `timeout_seconds`. Set `slowest` (1–50) to list the slowest timed tests in text and `structuredContent.slowest` (`id` and `duration` in seconds). Tests without a duration are omitted from this list. |
 | `rerun_failed` | Re-run only the tests that failed last time, e.g. after a fix |
 | `get_test_output` | The raw console output of the last run, for print output or crashes |
 
