@@ -7,6 +7,7 @@
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![MCP](https://img.shields.io/badge/MCP-stdio%20server-8A2BE2)
+[![metraflaxtech-png/mcp-server-test-runner MCP server](https://glama.ai/mcp/servers/metraflaxtech-png/mcp-server-test-runner/badges/score.svg)](https://glama.ai/mcp/servers/metraflaxtech-png/mcp-server-test-runner)
 
 When an agent runs tests through a shell, it gets hundreds of lines of runner output and has to guess which part matters. This server gives it the part that matters: which tests failed, where, and why, in a few lines, plus `rerun_failed` to check a fix without re-running the whole suite. It only ever runs each runner's own test command, built from an argument list, never a shell string.
 
@@ -164,6 +165,10 @@ Thanks to everyone who contributes. Your name goes here when your first pull req
 ## License
 
 [MIT](LICENSE) © 2026 Sangram More
+
+## Glama listing
+
+This server is listed on [Glama](https://glama.ai/mcp/servers/metraflaxtech-png/mcp-server-test-runner), where you can browse its tools, check its quality score, and try it in [MCP Inspector](https://glama.ai/mcp/inspector).
 
 ## More from metraflaxtech-png
 
