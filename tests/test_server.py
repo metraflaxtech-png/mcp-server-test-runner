@@ -122,3 +122,42 @@ def test_cli_call_exit_codes(pyproj, capsys):
 def test_module_entrypoint_version():
     out = subprocess.run([sys.executable, "-m", "mcp_test_runner", "--version"], capture_output=True, text=True)
     assert out.returncode == 0 and "0.1.0" in out.stdout
+
+
+def assert_schema_matches(schema, value):
+    """Check the JSON types and required keys used by the result schema."""
+    expected = schema["type"]
+    types = {"object": dict, "array": list, "string": str, "integer": int,
+             "number": (int, float), "null": type(None)}
+    allowed = expected if isinstance(expected, list) else [expected]
+    assert any(isinstance(value, types[t]) and not isinstance(value, bool) for t in allowed)
+    if "enum" in schema:
+        assert value in schema["enum"]
+    if isinstance(value, dict):
+        assert set(schema.get("required", [])) == set(schema["properties"]) - ({"slowest"} if "slowest" in schema["properties"] else set())
+        assert set(schema["required"]) <= value.keys()
+        assert all(prop.get("description") for prop in schema["properties"].values())
+        for key, item in value.items():
+            assert key in schema["properties"]
+            assert_schema_matches(schema["properties"][key], item)
+    elif isinstance(value, list):
+        for item in value:
+            assert_schema_matches(schema["items"], item)
+
+
+def test_run_output_schemas(pyproj):
+    p = Project(pyproj, python=PYTHON)
+    tools = handle(p, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]
+    schemas = {t["name"]: t["outputSchema"] for t in tools if "outputSchema" in t}
+    assert set(schemas) == {"run_tests", "rerun_failed"}
+    assert schemas["run_tests"] == schemas["rerun_failed"]
+    for name, args in (("run_tests", {}), ("rerun_failed", {}), ("run_tests", {"slowest": 2}),
+                       ("run_tests", {"pattern": "test_add"}),
+                       ("run_tests", {"pattern": "nonexistent_test"})):
+        result = call(p, name, args)["structuredContent"]
+        assert_schema_matches(schemas[name], result)
+        assert ("slowest" in result) == ("slowest" in args)
+    # Timeout and missing location data are nullable in real runner reports.
+    timeout = RunResult("pytest", ["pytest"], None, 1.0, timed_out=True,
+                        errors=[TestCase("collection", "collection", "error")])
+    assert_schema_matches(schemas["run_tests"], timeout.to_dict())
