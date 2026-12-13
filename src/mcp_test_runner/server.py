@@ -21,6 +21,59 @@ _TARGETS = {"type": "array", "items": {"type": "string"}, "maxItems": 100,
 _TIMEOUT = {"type": "integer", "minimum": 1, "maximum": MAX_TIMEOUT,
             "description": "Kill the run after this many seconds (default from the server, 300)"}
 
+_RUN_RESULT = {
+    "type": "object",
+    "description": "Structured summary of a test run.",
+    "properties": {
+        "framework": {"type": "string", "enum": FRAMEWORKS, "description": "Test runner used."},
+        "status": {"type": "string", "enum": ["passed", "failed", "error", "timeout", "no tests"],
+                   "description": "Overall outcome of the run."},
+        "exit_code": {"type": ["integer", "null"], "description": "Process exit code, or null if unavailable."},
+        "duration_seconds": {"type": "number", "description": "Elapsed run time in seconds."},
+        "counts": {
+            "type": "object", "description": "Counts of test outcomes.",
+            "properties": {
+                "passed": {"type": "integer", "description": "Number of passed tests."},
+                "failed": {"type": "integer", "description": "Number of failed tests."},
+                "skipped": {"type": "integer", "description": "Number of skipped tests."},
+                "errors": {"type": "integer", "description": "Number of test and suite-level errors."},
+            },
+            "required": ["passed", "failed", "skipped", "errors"],
+        },
+        "command": {"type": "array", "items": {"type": "string"},
+                    "description": "Displayed runner command, with temporary report paths hidden."},
+        "failures": {
+            "type": "array", "description": "Failed tests and suite-level errors.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string", "description": "Test identifier or suite-level error identifier."},
+                    "name": {"type": "string", "description": "Human-readable test or error name."},
+                    "status": {"type": "string", "enum": ["failed", "error"],
+                               "description": "Failure or error outcome."},
+                    "file": {"type": ["string", "null"], "description": "Source file, or null if unknown."},
+                    "line": {"type": ["integer", "null"], "description": "Source line, or null if unknown."},
+                    "duration": {"type": ["number", "null"], "description": "Test duration in seconds, or null if unavailable."},
+                    "message": {"type": "string", "description": "Failure excerpt or error detail."},
+                },
+                "required": ["id", "name", "status", "file", "line", "duration", "message"],
+            },
+        },
+        "slowest": {
+            "type": "array", "description": "Slowest tests with measured durations, included only when run_tests requests them.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string", "description": "Test identifier."},
+                    "duration": {"type": "number", "description": "Test duration in seconds."},
+                },
+                "required": ["id", "duration"],
+            },
+        },
+    },
+    "required": ["framework", "status", "exit_code", "duration_seconds", "counts", "command", "failures"],
+}
+
 TOOLS: list[dict[str, Any]] = [
     {"name": "detect_tests",
      "description": "Find which test frameworks this project uses (pytest, go test, cargo test, jest, vitest), why, and the exact command run_tests will use. Runs nothing. Call this first in an unfamiliar repo.",
@@ -36,10 +89,10 @@ TOOLS: list[dict[str, Any]] = [
          "slowest": {"type": "integer", "minimum": 1, "maximum": 50,
                      "description": "Include up to this many slowest tests with recorded durations in seconds"},
          "fail_fast": {"type": "boolean", "description": "Stop at the first failure (default false)"},
-         "timeout_seconds": _TIMEOUT}}},
+         "timeout_seconds": _TIMEOUT}}, "outputSchema": _RUN_RESULT},
     {"name": "rerun_failed",
      "description": "Re-run only the tests that failed in the previous run_tests call, e.g. after editing code to fix them. Returns the same structured summary.",
-     "inputSchema": {"type": "object", "properties": {"timeout_seconds": _TIMEOUT}}},
+     "inputSchema": {"type": "object", "properties": {"timeout_seconds": _TIMEOUT}}, "outputSchema": _RUN_RESULT},
     {"name": "get_test_output",
      "description": "The raw console output of the last run (stdout and stderr), for when the failure excerpts are not enough, such as print output or a crash before any test ran.",
      "inputSchema": {"type": "object", "properties": {
