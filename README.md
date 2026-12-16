@@ -2,6 +2,8 @@
 
 **MCP server (Model Context Protocol) that lets Claude Code, Cursor, and other AI coding agents discover and run a project's tests (pytest, go test, cargo test, Jest, Vitest) and get structured results: pass/fail counts, failing test ids, `file:line`, and short error excerpts. Python, zero dependencies.**
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-metraflaxtech-png-mcp-server-test-runner-69b08d9e/badge.svg)](https://www.tensorblock.co/mcp/servers/github-metraflaxtech-png-mcp-server-test-runner-69b08d9e)
+
 [![CI](https://github.com/metraflaxtech-png/mcp-server-test-runner/actions/workflows/ci.yml/badge.svg)](https://github.com/metraflaxtech-png/mcp-server-test-runner/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
